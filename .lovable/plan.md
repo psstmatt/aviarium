@@ -1,57 +1,43 @@
+## Goal
 
-# Birdsong — Renaissance Bird Identifier
+Make the collection page feel like the reference: a loose oval cluster of birds floating on parchment, no frames, no squares. Each bird is an isolated illustration that lifts on hover and routes to its detail page on click. Replace the 3 empty-portrait seed birds with 12 pre-generated, bundled bird portraits so the collage is full from the first visit.
 
-A dreamy, painterly multi-page app where you record a bird call, an AI identifies the species, eBird enriches the data, and the bird gets added to your personal collection — all dressed in Renaissance oil-painting aesthetics.
+## Changes
 
-## Pages
+### 1. Pre-generate 12 demo bird portraits (bundled assets)
 
-- `/` — Home: full-bleed painterly hero (a Renaissance-style finch among gilded foliage), introduces the app, big "Identify a bird" CTA, recent additions strip.
-- `/identify` — Record/upload audio. Waveform visualizer, "Listen" button (record from mic up to 15s) or upload `.mp3/.wav/.m4a`. Streams to backend → returns top match + 2 alternatives with confidence + painted portrait + eBird facts. "Add to collection" button.
-- `/collection` — User's personal gallery of identified birds. Painterly card grid (like a museum wall). Filters by family/date. Empty state encourages first capture.
-- `/birds/$id` — Detail view of one collected bird: large illustration, species facts (taxonomy, habitat, range) from eBird, the original audio playback, date captured, personal notes field.
-- `/login` — Email/password + Google sign-in.
+- One-off generation in build mode: call `generateBirdPortrait` server fn (or AI Gateway directly) for 12 species, save PNGs to `src/assets/birds/` (e.g. `american-robin.png`, `northern-cardinal.png`, `blue-jay.png`, `barn-owl.png`, `great-horned-owl.png`, `cedar-waxwing.png`, `american-goldfinch.png`, `red-tailed-hawk.png`, `great-blue-heron.png`, `ruby-throated-hummingbird.png`, `house-wren.png`, `black-capped-chickadee.png`).
+- Prompt already produces white-background birds; we'll continue relying on `mix-blend-multiply` to drop the white into parchment.
+- Import them as ES modules in `src/lib/collection.ts` and use their URLs as `image_data_url` for the seeded demo birds. User-identified birds keep using the runtime-generated data URL.
 
-Root layout: shared painterly header with serif wordmark, parchment-textured nav, footer credit to Cornell Lab eBird.
+### 2. Replace `/collection` grid with an oval collage
 
-## Design direction
+- Drop the 3-column card grid entirely. New layout: a single relative container roughly 5:3 (or `aspect-[5/3]`) holding birds as absolutely positioned elements.
+- Each bird is placed using a deterministic layout function `layoutOval(n)` that returns `{ left%, top%, size%, rotation, z }`. Algorithm:
+  - Distribute n birds across concentric ellipses (center cluster denser, outer ring sparser), jittered with a seeded RNG so the same collection always renders the same shape.
+  - Vary scale (smallest ~6% width, largest ~18%) and rotation (±6°) for a hand-pinned feel.
+  - Heavier/larger birds (owl, heron, hawk) get bigger sizes — derive size weight from a simple per-species table with a sensible default.
+- Each bird is a `<Link>` to `/birds/$id` with `bird-portrait` class (existing multiply blend). Hover: `hover:scale-110 hover:-translate-y-1 hover:z-50 transition-transform`, and a small italic serif name label fades in below the bird on hover.
+- Page title + intro stay above; collage sits below the gilt divider. Empty state unchanged.
 
-- **Palette:** aged parchment cream, deep umber, burgundy, sage, antique gold accents. All tokens in `src/styles.css` (oklch).
-- **Typography:** `Cormorant Garamond` (display serif) for headings, `EB Garamond` for body — loaded via Google Fonts.
-- **Texture:** subtle paper-grain background, soft vignettes, gold-leaf dividers, ornate frame borders around bird illustrations.
-- **Motion:** slow fade-ins, hover lifts; waveform pulses like brushstrokes.
-- **Illustrations:** Each bird detail page renders an AI-generated Renaissance oil portrait of the species (generated on first ID, cached in storage). Hero + a few decorative ornaments also generated.
+### 3. Identify page — drop the frame
 
-## Tech / data flow
+- Remove the `painterly-vignette` wrapper around the revealed portrait. Render the bird directly on parchment with the same `bird-portrait` blend, centered, `object-contain`, generous whitespace.
+- Detail page (`birds/$id`) gets the same treatment — no vignette, no frame, just the floating bird on parchment.
 
-1. **Lovable Cloud** enabled for auth + database + storage.
-2. **Auth:** Email/password + Google (Lovable broker). `_authenticated` layout guards `/collection` and `/birds/$id`.
-3. **Tables**
-   - `birds` (per-user): `id, user_id, common_name, scientific_name, species_code, family, confidence, ebird_data jsonb, audio_path, image_path, notes, captured_at`
-   - Storage buckets: `bird-audio` (private, per-user RLS), `bird-images` (public).
-4. **Server functions** (`createServerFn`):
-   - `identifyBird({ audioBase64 })` → calls Lovable AI (`google/gemini-2.5-pro`, multimodal audio input) with a prompt asking for top 3 candidate species with confidence; returns structured JSON via tool calling.
-   - `enrichSpecies({ scientificName })` → calls eBird API v2 (`/ref/taxonomy/ebird?species=...`) using `EBIRD_API_KEY` secret; returns taxonomy + recent observation regions.
-   - `generateBirdPortrait({ species })` → server route streaming image-gen (`openai/gpt-image-2`) with Renaissance oil-painting prompt; stores result in `bird-images` bucket.
-   - `saveBird(...)` / `getMyBirds()` / `getBird(id)` — RLS-scoped via `requireSupabaseAuth`.
-5. **Audio capture:** browser `MediaRecorder` → blob → base64 → server fn.
+### 4. Tidy
 
-## Secrets needed
+- Remove the `DemoBirdGlyph` SVG fallback in collection (no longer needed since all demos have art).
+- Keep `painterly-vignette` available in CSS but unused on bird containers; still used on home hero.
 
-- `EBIRD_API_KEY` — user requests free key at https://ebird.org/api/keygen (I'll prompt via `add_secret`).
-- `LOVABLE_API_KEY` — auto-provisioned with Cloud.
+## Out of scope
 
-## Caveats
+- No layout draggability, no zoom controls, no filter chips.
+- No regeneration of the home hero image.
+- Login route file stays in place (unused, unlinked) — no cleanup pass.
 
-- Audio ID via Gemini is best-effort; it's not Merlin. Quality depends on recording. UI will show confidence and alternates honestly.
-- eBird API doesn't do audio ID — it's used purely for species metadata enrichment after Gemini's guess.
+## Technical notes
 
-## Build order
-
-1. Enable Lovable Cloud; create schema + storage buckets + RLS.
-2. Add fonts, palette, paper texture, design tokens.
-3. Build auth (login route, `_authenticated` layout, root auth listener).
-4. Build `/identify` with recorder + identify server fn.
-5. Build `/collection` and `/birds/$id`.
-6. Build painterly `/` home + generate hero illustration.
-7. Wire eBird enrichment + portrait generation.
-8. Polish: empty states, error toasts, og:image per route.
+- Layout RNG: seed from bird `id` (string hash) so a given bird always lands in the same approximate spot even as the collection grows; positions still recomputed from index when count changes so the cluster stays balanced.
+- Sizes use `width: X%` of the container; the container's aspect ratio keeps proportions stable across viewports. On viewports < 640px, drop to `aspect-[4/5]` and reduce max bird size by ~20% so nothing overlaps too aggressively.
+- All 12 demo PNGs imported statically — Vite hashes + bundles them.

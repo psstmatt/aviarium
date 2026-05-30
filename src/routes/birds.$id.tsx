@@ -71,18 +71,16 @@ function BirdDetail() {
         </Link>
 
         <div className="mt-8 grid gap-12 lg:grid-cols-[1.1fr_1fr] items-start">
-          <div className="painterly-vignette">
-            <div className="aspect-square flex items-center justify-center p-6">
-              {bird.image_data_url ? (
-                <img
-                  src={bird.image_data_url}
-                  alt={bird.common_name}
-                  className="w-full h-full object-contain bird-portrait"
-                />
-              ) : (
-                <p className="font-serif italic text-muted-foreground">A demo bird — no portrait painted.</p>
-              )}
-            </div>
+          <div className="flex items-center justify-center p-6 min-h-[320px]">
+            {bird.image_data_url ? (
+              <img
+                src={bird.image_data_url}
+                alt={bird.common_name}
+                className="w-full max-w-lg h-auto bird-portrait"
+              />
+            ) : (
+              <p className="font-serif italic text-muted-foreground">A demo bird — no portrait painted.</p>
+            )}
           </div>
 
           <div>

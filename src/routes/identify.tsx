@@ -180,18 +180,16 @@ function Identify() {
         {candidates && selected && (
           <section className="mt-14">
             <div className="gilt-divider mb-10" />
-            <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr]">
-              <div className="painterly-vignette">
+            <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr] items-center">
+              <div className="flex items-center justify-center p-4 min-h-[280px]">
                 {imageDataUrl ? (
                   <img
                     src={imageDataUrl}
                     alt={selected.common_name}
-                    className="w-full aspect-square object-contain bird-portrait"
+                    className="w-full max-w-md h-auto bird-portrait"
                   />
                 ) : (
-                  <div className="aspect-square flex items-center justify-center">
-                    <p className="font-serif italic text-muted-foreground">painting…</p>
-                  </div>
+                  <p className="font-serif italic text-muted-foreground">painting…</p>
                 )}
               </div>
               <div>
