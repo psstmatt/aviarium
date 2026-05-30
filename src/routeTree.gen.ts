@@ -13,6 +13,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as IdentifyRouteImport } from './routes/identify'
 import { Route as CollectionRouteImport } from './routes/collection'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BirdsIdRouteImport } from './routes/birds.$id'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -34,18 +35,25 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BirdsIdRoute = BirdsIdRouteImport.update({
+  id: '/birds/$id',
+  path: '/birds/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/collection': typeof CollectionRoute
   '/identify': typeof IdentifyRoute
   '/login': typeof LoginRoute
+  '/birds/$id': typeof BirdsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/collection': typeof CollectionRoute
   '/identify': typeof IdentifyRoute
   '/login': typeof LoginRoute
+  '/birds/$id': typeof BirdsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,14 @@ export interface FileRoutesById {
   '/collection': typeof CollectionRoute
   '/identify': typeof IdentifyRoute
   '/login': typeof LoginRoute
+  '/birds/$id': typeof BirdsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/collection' | '/identify' | '/login'
+  fullPaths: '/' | '/collection' | '/identify' | '/login' | '/birds/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/collection' | '/identify' | '/login'
-  id: '__root__' | '/' | '/collection' | '/identify' | '/login'
+  to: '/' | '/collection' | '/identify' | '/login' | '/birds/$id'
+  id: '__root__' | '/' | '/collection' | '/identify' | '/login' | '/birds/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +76,7 @@ export interface RootRouteChildren {
   CollectionRoute: typeof CollectionRoute
   IdentifyRoute: typeof IdentifyRoute
   LoginRoute: typeof LoginRoute
+  BirdsIdRoute: typeof BirdsIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +109,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/birds/$id': {
+      id: '/birds/$id'
+      path: '/birds/$id'
+      fullPath: '/birds/$id'
+      preLoaderRoute: typeof BirdsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,17 +124,8 @@ const rootRouteChildren: RootRouteChildren = {
   CollectionRoute: CollectionRoute,
   IdentifyRoute: IdentifyRoute,
   LoginRoute: LoginRoute,
+  BirdsIdRoute: BirdsIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
