@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Anyone view bird images" ON storage.objects;
