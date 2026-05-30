@@ -47,7 +47,7 @@ function Collection() {
                   key={b.id}
                   to="/birds/$id"
                   params={{ id: b.id }}
-                  className="group absolute -translate-x-1/2 -translate-y-1/2 transition-transform duration-300 hover:scale-110 hover:-translate-y-[calc(50%+6px)] hover:z-50"
+                  className="group absolute -translate-x-1/2 -translate-y-1/2 transition-transform duration-300 hover:scale-110 hover:-translate-y-[calc(50%+6px)] hover:z-50 bird-portrait"
                   style={{
                     left: `${p.leftPct}%`,
                     top: `${p.topPct}%`,
@@ -60,7 +60,7 @@ function Collection() {
                     <img
                       src={b.image_data_url}
                       alt={b.common_name}
-                      className="w-full h-auto bird-portrait select-none"
+                      className="w-full h-auto select-none"
                       style={{ transform: `rotate(${p.rotateDeg}deg)` }}
                       loading="lazy"
                       draggable={false}
