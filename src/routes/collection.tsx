@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { useCollection } from "@/hooks/use-collection";
+import { layoutOval } from "@/lib/collage";
 
 export const Route = createFileRoute("/collection")({
   head: () => ({
@@ -14,20 +15,18 @@ export const Route = createFileRoute("/collection")({
 
 function Collection() {
   const { birds, ready } = useCollection();
+  const placements = layoutOval(birds);
 
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
       <main className="flex-1 mx-auto w-full max-w-6xl px-6 py-14">
-        <p className="font-serif italic text-[var(--color-burgundy)]">Capitulum II</p>
-        <h1 className="mt-2">Your collection</h1>
-        <p className="mt-4 font-serif italic text-muted-foreground max-w-xl">
-          A painted ledger of every bird you've named. Click a frame to study its plumage.
-        </p>
+        <div className="text-center">
+          <p className="font-serif italic text-[var(--color-burgundy)]">apartment birds</p>
+          <h1 className="mt-1 font-serif uppercase tracking-[0.18em] text-4xl md:text-5xl">Heard recently</h1>
+        </div>
 
-        <div className="gilt-divider my-10" />
-
-        {!ready && <p className="font-serif italic text-muted-foreground">Opening the cabinet…</p>}
+        {!ready && <p className="mt-12 text-center font-serif italic text-muted-foreground">Opening the cabinet…</p>}
 
         {ready && birds.length === 0 && (
           <div className="text-center py-20">
@@ -39,45 +38,52 @@ function Collection() {
         )}
 
         {birds.length > 0 && (
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {birds.map((b) => (
-              <Link
-                key={b.id}
-                to="/birds/$id"
-                params={{ id: b.id }}
-                className="group block painterly-vignette hover:translate-y-[-3px] transition-transform"
-              >
-                <div className="aspect-square flex items-center justify-center p-4">
+          <div className="relative mx-auto mt-10 w-full aspect-[5/3] max-sm:aspect-[4/5]">
+            {birds.map((b, i) => {
+              const p = placements[i];
+              if (!p) return null;
+              return (
+                <Link
+                  key={b.id}
+                  to="/birds/$id"
+                  params={{ id: b.id }}
+                  className="group absolute -translate-x-1/2 -translate-y-1/2 transition-transform duration-300 hover:scale-110 hover:-translate-y-[calc(50%+6px)] hover:z-50"
+                  style={{
+                    left: `${p.leftPct}%`,
+                    top: `${p.topPct}%`,
+                    width: `${p.widthPct}%`,
+                    zIndex: p.z,
+                  }}
+                  aria-label={b.common_name}
+                >
                   {b.image_data_url ? (
                     <img
                       src={b.image_data_url}
                       alt={b.common_name}
-                      className="w-full h-full object-contain bird-portrait"
+                      className="w-full h-auto bird-portrait select-none"
+                      style={{ transform: `rotate(${p.rotateDeg}deg)` }}
                       loading="lazy"
+                      draggable={false}
                     />
                   ) : (
-                    <DemoBirdGlyph name={b.common_name} />
+                    <div className="aspect-square rounded-full bg-muted/40" />
                   )}
-                </div>
-                <div className="pt-3 text-center">
-                  <p className="font-serif text-xl">{b.common_name}</p>
-                  <p className="font-serif italic text-sm text-muted-foreground">{b.scientific_name}</p>
-                </div>
-              </Link>
-            ))}
+                  <div className="pointer-events-none absolute left-1/2 top-full -translate-x-1/2 mt-1 whitespace-nowrap rounded-sm bg-[var(--color-ink)]/90 px-2 py-0.5 font-serif italic text-xs text-[var(--color-parchment)] opacity-0 group-hover:opacity-100 transition-opacity">
+                    {b.common_name}
+                  </div>
+                </Link>
+              );
+            })}
           </div>
+        )}
+
+        {birds.length > 0 && (
+          <p className="mt-10 text-center font-serif italic text-sm text-muted-foreground">
+            {birds.length} {birds.length === 1 ? "bird" : "birds"} in your ledger · hover to name, click to study
+          </p>
         )}
       </main>
       <SiteFooter />
     </div>
-  );
-}
-
-function DemoBirdGlyph({ name }: { name: string }) {
-  return (
-    <svg viewBox="0 0 120 120" className="w-3/4 h-3/4 text-[var(--color-burgundy)]/70" fill="currentColor" aria-label={name}>
-      <path d="M88 38c-6-4-14-5-22-3-12 3-22 12-26 24-2 6-2 12 0 18l-8 4c-1 1-1 3 1 3h36c14 0 26-10 28-24 1-6-1-12-5-16l8-8c1-1 0-3-2-2l-10 4z" />
-      <circle cx="80" cy="44" r="2.5" fill="var(--color-parchment)" />
-    </svg>
   );
 }
