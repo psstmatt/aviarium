@@ -14,7 +14,57 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      birds: {
+        Row: {
+          alternates: Json | null
+          audio_path: string | null
+          captured_at: string
+          common_name: string
+          confidence: number | null
+          created_at: string
+          ebird_data: Json | null
+          family: string | null
+          id: string
+          image_path: string | null
+          notes: string | null
+          scientific_name: string
+          species_code: string | null
+          user_id: string
+        }
+        Insert: {
+          alternates?: Json | null
+          audio_path?: string | null
+          captured_at?: string
+          common_name: string
+          confidence?: number | null
+          created_at?: string
+          ebird_data?: Json | null
+          family?: string | null
+          id?: string
+          image_path?: string | null
+          notes?: string | null
+          scientific_name: string
+          species_code?: string | null
+          user_id: string
+        }
+        Update: {
+          alternates?: Json | null
+          audio_path?: string | null
+          captured_at?: string
+          common_name?: string
+          confidence?: number | null
+          created_at?: string
+          ebird_data?: Json | null
+          family?: string | null
+          id?: string
+          image_path?: string | null
+          notes?: string | null
+          scientific_name?: string
+          species_code?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
