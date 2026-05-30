@@ -111,13 +111,8 @@ function Identify() {
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
       <main className="flex-1 mx-auto w-full max-w-4xl px-6 py-14">
-        <p className="font-serif italic text-[var(--color-burgundy)]">Capitulum I</p>
-        <h1 className="mt-2">Identify a birdcall</h1>
-        <p className="mt-4 font-serif italic text-muted-foreground max-w-xl">
-          Hold still. Tap the brass horn and let the song come. Aviarium will listen for up to fifteen seconds.
-        </p>
+        <div className="mt-4 ornate-frame">
 
-        <div className="mt-12 ornate-frame">
           <div className="flex flex-col items-center gap-6 py-10">
             {/* Waveform */}
             <div className="flex h-24 items-center gap-1">
