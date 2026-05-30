@@ -139,9 +139,9 @@ function Collection() {
       <SiteHeader />
       <main className="flex-1 mx-auto w-full max-w-6xl px-6 py-14">
         <div className="text-center">
-          <p className="font-serif italic text-[var(--color-burgundy)]">apartment birds</p>
-          <h1 className="mt-1 font-serif uppercase tracking-[0.18em] text-4xl md:text-5xl">Heard recently</h1>
+          <h1 className="font-serif uppercase tracking-[0.18em] text-4xl md:text-5xl">Heard recently</h1>
         </div>
+
 
         {!ready && <p className="mt-12 text-center font-serif italic text-muted-foreground">Opening the cabinet…</p>}
 
