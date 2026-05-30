@@ -192,4 +192,12 @@
     transition: color .2s;
   }
   .ink-link:hover { color: var(--color-ink); }
+
+  /* Bird portraits are generated on a plain white background. Multiply
+     blend drops the white into the parchment so the bird sits naturally
+     on the page without a hard square. */
+  .bird-portrait {
+    mix-blend-mode: multiply;
+    filter: contrast(1.02) saturate(1.05);
+  }
 }

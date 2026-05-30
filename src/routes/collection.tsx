@@ -1,11 +1,6 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
-import { useAuth } from "@/hooks/use-auth";
-import { getMyBirds } from "@/lib/birds.functions";
-import { publicImageUrl } from "@/lib/storage";
+import { useCollection } from "@/hooks/use-collection";
 
 export const Route = createFileRoute("/collection")({
   head: () => ({
@@ -18,19 +13,7 @@ export const Route = createFileRoute("/collection")({
 });
 
 function Collection() {
-  const { user, loading } = useAuth();
-  const navigate = useNavigate();
-  const fetchBirds = useServerFn(getMyBirds);
-
-  useEffect(() => {
-    if (!loading && !user) navigate({ to: "/login" });
-  }, [loading, user, navigate]);
-
-  const { data: birds, isLoading } = useQuery({
-    queryKey: ["my-birds", user?.id],
-    queryFn: () => fetchBirds(),
-    enabled: !!user,
-  });
+  const { birds, ready } = useCollection();
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -44,9 +27,9 @@ function Collection() {
 
         <div className="gilt-divider my-10" />
 
-        {isLoading && <p className="font-serif italic text-muted-foreground">Opening the cabinet…</p>}
+        {!ready && <p className="font-serif italic text-muted-foreground">Opening the cabinet…</p>}
 
-        {!isLoading && (!birds || birds.length === 0) && (
+        {ready && birds.length === 0 && (
           <div className="text-center py-20">
             <p className="font-serif italic text-xl text-muted-foreground">Your ledger is empty.</p>
             <Link to="/identify" className="mt-6 inline-block rounded-sm bg-[var(--color-ink)] px-7 py-3 font-serif text-lg text-[var(--color-parchment)] hover:bg-[var(--color-burgundy)]">
@@ -55,25 +38,27 @@ function Collection() {
           </div>
         )}
 
-        {birds && birds.length > 0 && (
+        {birds.length > 0 && (
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {birds.map((b) => (
               <Link
                 key={b.id}
                 to="/birds/$id"
                 params={{ id: b.id }}
-                className="group block ornate-frame painterly-vignette hover:translate-y-[-3px] transition-transform"
+                className="group block painterly-vignette hover:translate-y-[-3px] transition-transform"
               >
-                {b.image_path ? (
-                  <img
-                    src={publicImageUrl(b.image_path)!}
-                    alt={b.common_name}
-                    className="w-full aspect-square object-cover"
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="aspect-square flex items-center justify-center bg-muted/40 font-serif italic text-muted-foreground">no portrait</div>
-                )}
+                <div className="aspect-square flex items-center justify-center p-4">
+                  {b.image_data_url ? (
+                    <img
+                      src={b.image_data_url}
+                      alt={b.common_name}
+                      className="w-full h-full object-contain bird-portrait"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <DemoBirdGlyph name={b.common_name} />
+                  )}
+                </div>
                 <div className="pt-3 text-center">
                   <p className="font-serif text-xl">{b.common_name}</p>
                   <p className="font-serif italic text-sm text-muted-foreground">{b.scientific_name}</p>
@@ -85,5 +70,14 @@ function Collection() {
       </main>
       <SiteFooter />
     </div>
+  );
+}
+
+function DemoBirdGlyph({ name }: { name: string }) {
+  return (
+    <svg viewBox="0 0 120 120" className="w-3/4 h-3/4 text-[var(--color-burgundy)]/70" fill="currentColor" aria-label={name}>
+      <path d="M88 38c-6-4-14-5-22-3-12 3-22 12-26 24-2 6-2 12 0 18l-8 4c-1 1-1 3 1 3h36c14 0 26-10 28-24 1-6-1-12-5-16l8-8c1-1 0-3-2-2l-10 4z" />
+      <circle cx="80" cy="44" r="2.5" fill="var(--color-parchment)" />
+    </svg>
   );
 }

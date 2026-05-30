@@ -1,16 +1,6 @@
-import { Link, useRouter } from "@tanstack/react-router";
-import { useAuth } from "@/hooks/use-auth";
-import { supabase } from "@/integrations/supabase/client";
+import { Link } from "@tanstack/react-router";
 
 export function SiteHeader() {
-  const { user } = useAuth();
-  const router = useRouter();
-
-  const signOut = async () => {
-    await supabase.auth.signOut();
-    router.navigate({ to: "/" });
-  };
-
   return (
     <header className="relative z-10 border-b border-border/60 backdrop-blur-sm">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
@@ -33,15 +23,6 @@ export function SiteHeader() {
           <Link to="/collection" className="hover:text-[var(--color-burgundy)]" activeProps={{ className: "text-[var(--color-burgundy)] italic" }}>
             Collection
           </Link>
-          {user ? (
-            <button onClick={signOut} className="text-sm text-muted-foreground hover:text-[var(--color-burgundy)]">
-              Sign out
-            </button>
-          ) : (
-            <Link to="/login" className="rounded-sm border border-[var(--color-gold)]/60 px-3 py-1 text-sm hover:bg-[var(--color-gold)]/10">
-              Sign in
-            </Link>
-          )}
         </nav>
       </div>
       <div className="gilt-divider" />

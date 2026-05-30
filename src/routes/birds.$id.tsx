@@ -1,15 +1,11 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
-import { useAuth } from "@/hooks/use-auth";
-import { getBird, updateBirdNotes, deleteBird } from "@/lib/birds.functions";
-import { publicImageUrl, signedAudioUrl } from "@/lib/storage";
+import { getBirdById, updateBird, removeBird, type CollectedBird } from "@/lib/collection";
 
 export const Route = createFileRoute("/birds/$id")({
-  head: ({ params }) => ({
+  head: () => ({
     meta: [
       { title: `Bird · Aviarium` },
       { name: "description", content: `A bird from your aviarium ledger.` },
@@ -25,60 +21,44 @@ export const Route = createFileRoute("/birds/$id")({
 
 function BirdDetail() {
   const { id } = Route.useParams();
-  const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const qc = useQueryClient();
-  const fetchBird = useServerFn(getBird);
-  const updateNotesFn = useServerFn(updateBirdNotes);
-  const deleteFn = useServerFn(deleteBird);
-
-  useEffect(() => { if (!loading && !user) navigate({ to: "/login" }); }, [loading, user, navigate]);
-
-  const { data: bird, isLoading } = useQuery({
-    queryKey: ["bird", id],
-    queryFn: () => fetchBird({ data: { id } }),
-    enabled: !!user,
-  });
-
-  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [bird, setBird] = useState<CollectedBird | null>(null);
+  const [ready, setReady] = useState(false);
   const [notes, setNotes] = useState("");
-  const [savingNotes, setSavingNotes] = useState(false);
 
   useEffect(() => {
-    if (bird?.audio_path) signedAudioUrl(bird.audio_path).then(setAudioUrl);
-    if (bird?.notes) setNotes(bird.notes);
-  }, [bird?.id]);
+    const b = getBirdById(id);
+    setBird(b);
+    setNotes(b?.notes ?? "");
+    setReady(true);
+  }, [id]);
 
-  const saveNotes = async () => {
-    setSavingNotes(true);
-    try {
-      await updateNotesFn({ data: { id, notes } });
-      toast.success("Notes saved.");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Save failed");
-    } finally {
-      setSavingNotes(false);
-    }
+  const saveNotes = () => {
+    updateBird(id, { notes });
+    setBird((b) => (b ? { ...b, notes } : b));
+    toast.success("Notes saved.");
   };
 
-  const remove = async () => {
+  const remove = () => {
     if (!confirm("Remove this bird from your collection?")) return;
-    try {
-      await deleteFn({ data: { id } });
-      await qc.invalidateQueries({ queryKey: ["my-birds"] });
-      navigate({ to: "/collection" });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Delete failed");
-    }
+    removeBird(id);
+    navigate({ to: "/collection" });
   };
 
-  if (isLoading) return (
+  if (!ready) return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
       <main className="flex-1 mx-auto max-w-5xl px-6 py-20 font-serif italic text-muted-foreground">Opening the page…</main>
     </div>
   );
-  if (!bird) return null;
+  if (!bird) return (
+    <div className="min-h-screen flex flex-col">
+      <SiteHeader />
+      <main className="flex-1 mx-auto max-w-5xl px-6 py-20 font-serif italic">
+        That bird isn't in your ledger. <Link to="/collection" className="ink-link">Back to collection</Link>
+      </main>
+    </div>
+  );
 
   const eb = (bird.ebird_data ?? {}) as Record<string, any>;
 
@@ -91,12 +71,18 @@ function BirdDetail() {
         </Link>
 
         <div className="mt-8 grid gap-12 lg:grid-cols-[1.1fr_1fr] items-start">
-          <div className="ornate-frame painterly-vignette">
-            {bird.image_path ? (
-              <img src={publicImageUrl(bird.image_path)!} alt={bird.common_name} className="w-full aspect-square object-cover" />
-            ) : (
-              <div className="aspect-square flex items-center justify-center bg-muted/40 font-serif italic">no portrait</div>
-            )}
+          <div className="painterly-vignette">
+            <div className="aspect-square flex items-center justify-center p-6">
+              {bird.image_data_url ? (
+                <img
+                  src={bird.image_data_url}
+                  alt={bird.common_name}
+                  className="w-full h-full object-contain bird-portrait"
+                />
+              ) : (
+                <p className="font-serif italic text-muted-foreground">A demo bird — no portrait painted.</p>
+              )}
+            </div>
           </div>
 
           <div>
@@ -121,10 +107,10 @@ function BirdDetail() {
               {bird.species_code && (<><dt className="text-muted-foreground">eBird code</dt><dd className="font-mono text-xs">{bird.species_code}</dd></>)}
             </dl>
 
-            {audioUrl && (
+            {bird.audio_data_url && (
               <div className="mt-8">
                 <p className="font-serif italic text-sm text-muted-foreground mb-2">The recording you captured</p>
-                <audio controls src={audioUrl} className="w-full" />
+                <audio controls src={bird.audio_data_url} className="w-full" />
               </div>
             )}
 
@@ -140,10 +126,9 @@ function BirdDetail() {
               <div className="mt-3 flex gap-3">
                 <button
                   onClick={saveNotes}
-                  disabled={savingNotes}
-                  className="rounded-sm bg-[var(--color-ink)] px-5 py-2 font-serif text-[var(--color-parchment)] hover:bg-[var(--color-burgundy)] disabled:opacity-50"
+                  className="rounded-sm bg-[var(--color-ink)] px-5 py-2 font-serif text-[var(--color-parchment)] hover:bg-[var(--color-burgundy)]"
                 >
-                  {savingNotes ? "…" : "Save notes"}
+                  Save notes
                 </button>
                 <button onClick={remove} className="rounded-sm border border-destructive/40 px-5 py-2 font-serif text-destructive hover:bg-destructive/10">
                   Remove from collection
@@ -155,7 +140,7 @@ function BirdDetail() {
               <div className="mt-10">
                 <p className="font-serif text-sm text-muted-foreground uppercase tracking-widest">Other candidates considered</p>
                 <ul className="mt-2 font-serif italic text-muted-foreground">
-                  {(bird.alternates as any[]).map((a, i) => (
+                  {bird.alternates.map((a, i) => (
                     <li key={i}>· {a.common_name} ({a.scientific_name})</li>
                   ))}
                 </ul>
