@@ -1,13 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const IdentifySchema = z.object({
   audioBase64: z.string().min(100).max(20_000_000),
   mimeType: z.string().max(64).default("audio/webm"),
 });
 
-type Candidate = {
+export type Candidate = {
   common_name: string;
   scientific_name: string;
   family?: string;
@@ -16,7 +15,6 @@ type Candidate = {
 };
 
 export const identifyBird = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => IdentifySchema.parse(input))
   .handler(async ({ data }) => {
     const apiKey = process.env.LOVABLE_API_KEY;
@@ -103,7 +101,6 @@ const EnrichSchema = z.object({
 });
 
 export const enrichSpecies = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => EnrichSchema.parse(input))
   .handler(async ({ data }) => {
     const key = process.env.EBIRD_API_KEY;
@@ -118,75 +115,4 @@ export const enrichSpecies = createServerFn({ method: "POST" })
     } catch (e) {
       return { data: null, error: e instanceof Error ? e.message : "eBird fetch failed" };
     }
-  });
-
-const SaveSchema = z.object({
-  common_name: z.string().min(1).max(200),
-  scientific_name: z.string().min(1).max(200),
-  species_code: z.string().max(40).optional().nullable(),
-  family: z.string().max(200).optional().nullable(),
-  confidence: z.number().min(0).max(1).optional().nullable(),
-  alternates: z.array(z.any()).optional(),
-  ebird_data: z.any().optional().nullable(),
-  audio_path: z.string().max(500).optional().nullable(),
-  image_path: z.string().max(500).optional().nullable(),
-  notes: z.string().max(2000).optional().nullable(),
-});
-
-export const saveBird = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => SaveSchema.parse(input))
-  .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    const { data: row, error } = await supabase
-      .from("birds")
-      .insert({ ...data, user_id: userId })
-      .select()
-      .single();
-    if (error) throw new Error(error.message);
-    return row;
-  });
-
-export const getMyBirds = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { supabase } = context;
-    const { data, error } = await supabase
-      .from("birds")
-      .select("*")
-      .order("captured_at", { ascending: false });
-    if (error) throw new Error(error.message);
-    return data ?? [];
-  });
-
-export const getBird = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
-  .handler(async ({ data, context }) => {
-    const { supabase } = context;
-    const { data: row, error } = await supabase.from("birds").select("*").eq("id", data.id).maybeSingle();
-    if (error) throw new Error(error.message);
-    return row;
-  });
-
-export const updateBirdNotes = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z.object({ id: z.string().uuid(), notes: z.string().max(2000) }).parse(input),
-  )
-  .handler(async ({ data, context }) => {
-    const { supabase } = context;
-    const { error } = await supabase.from("birds").update({ notes: data.notes }).eq("id", data.id);
-    if (error) throw new Error(error.message);
-    return { ok: true };
-  });
-
-export const deleteBird = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
-  .handler(async ({ data, context }) => {
-    const { supabase } = context;
-    const { error } = await supabase.from("birds").delete().eq("id", data.id);
-    if (error) throw new Error(error.message);
-    return { ok: true };
   });

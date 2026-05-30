@@ -1,13 +1,12 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { useRecorder } from "@/hooks/use-recorder";
-import { useAuth } from "@/hooks/use-auth";
-import { identifyBird, enrichSpecies, saveBird } from "@/lib/birds.functions";
+import { identifyBird, enrichSpecies, type Candidate } from "@/lib/birds.functions";
 import { generateBirdPortrait } from "@/lib/portrait.functions";
-import { blobToBase64, uploadAudio, publicImageUrl } from "@/lib/storage";
+import { addBird, blobToBase64, blobToDataUrl } from "@/lib/collection";
 
 export const Route = createFileRoute("/identify")({
   head: () => ({
@@ -19,57 +18,40 @@ export const Route = createFileRoute("/identify")({
   component: Identify,
 });
 
-type Candidate = {
-  common_name: string;
-  scientific_name: string;
-  family?: string;
-  confidence: number;
-  reasoning?: string;
-};
-
 function Identify() {
-  const { user, loading } = useAuth();
   const navigate = useNavigate();
   const rec = useRecorder(15);
   const identifyFn = useServerFn(identifyBird);
   const enrichFn = useServerFn(enrichSpecies);
-  const saveFn = useServerFn(saveBird);
   const portraitFn = useServerFn(generateBirdPortrait);
 
   const [busy, setBusy] = useState<null | string>(null);
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [selected, setSelected] = useState<Candidate | null>(null);
   const [ebird, setEbird] = useState<any>(null);
-  const [imagePath, setImagePath] = useState<string | null>(null);
-  const [audioPath, setAudioPath] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!loading && !user) navigate({ to: "/login" });
-  }, [loading, user, navigate]);
+  const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
+  const [audioDataUrl, setAudioDataUrl] = useState<string | null>(null);
 
   const reset = () => {
     rec.reset();
     setCandidates(null);
     setSelected(null);
     setEbird(null);
-    setImagePath(null);
-    setAudioPath(null);
+    setImageDataUrl(null);
+    setAudioDataUrl(null);
   };
 
   const onUpload = async (file: File) => {
-    if (!user) return;
     rec.reset();
     await runIdentify(file);
   };
 
   const runIdentify = async (audio: Blob) => {
-    if (!user) return;
-    setCandidates(null); setSelected(null); setEbird(null); setImagePath(null);
-    setBusy("Uploading recording…");
+    setCandidates(null); setSelected(null); setEbird(null); setImageDataUrl(null);
+    setBusy("Listening to the song…");
     try {
-      const path = await uploadAudio(user.id, audio);
-      setAudioPath(path);
-      setBusy("Listening to the song…");
+      const audioUrl = await blobToDataUrl(audio);
+      setAudioDataUrl(audioUrl);
       const b64 = await blobToBase64(audio);
       const { candidates } = await identifyFn({ data: { audioBase64: b64, mimeType: audio.type || "audio/webm" } });
       if (!candidates.length) {
@@ -88,14 +70,14 @@ function Identify() {
   const pick = async (c: Candidate) => {
     setSelected(c);
     setEbird(null);
-    setImagePath(null);
+    setImageDataUrl(null);
     setBusy("Consulting the eBird archives…");
     try {
       const enriched = await enrichFn({ data: { scientificName: c.scientific_name } });
       setEbird(enriched.data);
       setBusy("Painting the portrait in oil…");
       const portrait = await portraitFn({ data: { commonName: c.common_name, scientificName: c.scientific_name } });
-      setImagePath(portrait.path);
+      setImageDataUrl(portrait.dataUrl);
       setBusy(null);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Enrichment failed");
@@ -103,30 +85,26 @@ function Identify() {
     }
   };
 
-  const save = async () => {
+  const save = () => {
     if (!selected) return;
-    setBusy("Inscribing into your ledger…");
-    try {
-      const row = await saveFn({
-        data: {
-          common_name: selected.common_name,
-          scientific_name: selected.scientific_name,
-          species_code: ebird?.speciesCode ?? null,
-          family: selected.family ?? ebird?.familyComName ?? null,
-          confidence: selected.confidence,
-          alternates: (candidates ?? []).filter((c) => c !== selected),
-          ebird_data: ebird ?? null,
-          audio_path: audioPath,
-          image_path: imagePath,
-        },
-      });
-      toast.success(`${selected.common_name} added to your collection.`);
-      navigate({ to: "/birds/$id", params: { id: row.id } });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Save failed");
-    } finally {
-      setBusy(null);
-    }
+    const row = addBird({
+      common_name: selected.common_name,
+      scientific_name: selected.scientific_name,
+      species_code: ebird?.speciesCode ?? null,
+      family: selected.family ?? ebird?.familyComName ?? null,
+      confidence: selected.confidence,
+      alternates: (candidates ?? []).filter((c) => c !== selected).map((c) => ({
+        common_name: c.common_name,
+        scientific_name: c.scientific_name,
+        confidence: c.confidence,
+      })),
+      ebird_data: ebird ?? null,
+      audio_data_url: audioDataUrl,
+      image_data_url: imageDataUrl,
+      reasoning: selected.reasoning,
+    });
+    toast.success(`${selected.common_name} added to your collection.`);
+    navigate({ to: "/birds/$id", params: { id: row.id } });
   };
 
   return (
@@ -203,11 +181,15 @@ function Identify() {
           <section className="mt-14">
             <div className="gilt-divider mb-10" />
             <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr]">
-              <div className="ornate-frame painterly-vignette">
-                {imagePath ? (
-                  <img src={publicImageUrl(imagePath)!} alt={selected.common_name} className="w-full aspect-square object-cover" />
+              <div className="painterly-vignette">
+                {imageDataUrl ? (
+                  <img
+                    src={imageDataUrl}
+                    alt={selected.common_name}
+                    className="w-full aspect-square object-contain bird-portrait"
+                  />
                 ) : (
-                  <div className="aspect-square flex items-center justify-center bg-muted/40">
+                  <div className="aspect-square flex items-center justify-center">
                     <p className="font-serif italic text-muted-foreground">painting…</p>
                   </div>
                 )}
@@ -235,7 +217,7 @@ function Identify() {
                 <div className="mt-8 flex flex-wrap gap-3">
                   <button
                     onClick={save}
-                    disabled={!!busy || !imagePath}
+                    disabled={!!busy || !imageDataUrl}
                     className="rounded-sm bg-[var(--color-ink)] px-6 py-2.5 font-serif text-[var(--color-parchment)] hover:bg-[var(--color-burgundy)] disabled:opacity-50"
                   >
                     Add to collection

@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const Schema = z.object({
   commonName: z.string().min(1).max(200),
@@ -8,17 +7,17 @@ const Schema = z.object({
 });
 
 /**
- * Generates a Renaissance-style oil painting of a bird via Lovable AI,
- * uploads it to the public bird-images bucket, and returns the storage path.
+ * Generates a Renaissance-style oil painting of an isolated bird on a clean
+ * white background — so it can be blended onto the parchment UI with
+ * mix-blend-multiply. Returns a data URL.
  */
 export const generateBirdPortrait = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => Schema.parse(input))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data }) => {
     const apiKey = process.env.LOVABLE_API_KEY;
     if (!apiKey) throw new Error("LOVABLE_API_KEY missing");
 
-    const prompt = `A Renaissance oil painting portrait of a ${data.commonName} (${data.scientificName}), in the style of a 16th century Northern Renaissance natural history illustration. The bird perches on a gilded branch among leafy ivy and pomegranates. Warm chiaroscuro lighting, deep umber and burgundy background, aged varnish, visible brushstrokes, painterly atmosphere, museum quality. Centered composition, the bird rendered with anatomical accuracy and dignified pose.`;
+    const prompt = `A Renaissance natural-history illustration of a single ${data.commonName} (${data.scientificName}), shown in dignified profile pose. Painted in the style of a 16th-century ornithological plate by Ulisse Aldrovandi: precise anatomy, fine feather detail, soft warm oil-painting brushwork, deep umber and burgundy plumage tones where appropriate. The bird is the ONLY subject — no branch, no foliage, no frame, no background scenery. Pure plain solid white background (#ffffff), evenly lit, no shadows, no gradient, no texture. The bird is centered and fully visible with comfortable margin.`;
 
     const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -40,16 +39,5 @@ export const generateBirdPortrait = createServerFn({ method: "POST" })
     const dataUrl: string | undefined = images?.[0]?.image_url?.url;
     if (!dataUrl) throw new Error("No image returned");
 
-    const base64 = dataUrl.split(",")[1] ?? "";
-    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-
-    const { supabase, userId } = context;
-    const path = `${userId}/${Date.now()}-${data.scientificName.replace(/\W+/g, "-").toLowerCase()}.png`;
-
-    const { error: upErr } = await supabase.storage
-      .from("bird-images")
-      .upload(path, bytes, { contentType: "image/png", upsert: false });
-    if (upErr) throw new Error(`Upload failed: ${upErr.message}`);
-
-    return { path };
+    return { dataUrl };
   });
