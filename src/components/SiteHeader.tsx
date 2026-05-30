@@ -1,26 +1,34 @@
 import { Link } from "@tanstack/react-router";
+import featherLogo from "@/assets/logo-feather.png";
 
 export function SiteHeader() {
   return (
     <header className="relative z-10 border-b border-border/60 backdrop-blur-sm">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
         <Link to="/" className="group flex items-center gap-3">
-          <svg viewBox="0 0 32 32" className="h-8 w-8 text-[var(--color-gold)]" fill="currentColor">
-            <path d="M16 3c-2 4-6 5-10 5 4 2 5 6 5 10 1-3 4-5 7-5 0 3 2 6 5 7-3 1-5 4-5 7-1-3-4-5-7-5 0 3-2 6-5 7 3 1 5 4 5 7 1-3 4-5 7-5 0 4 4 5 8 5-4 0-8 1-8 5-1-4-5-5-8-5 0 4-4 5-8 5 4 0 8 1 8 5 1-4 5-5 8-5z" opacity=".15"/>
-            <circle cx="16" cy="16" r="3.5" />
-          </svg>
+          <img
+            src={featherLogo}
+            alt=""
+            aria-hidden="true"
+            width={1024}
+            height={1024}
+            className="h-9 w-9 object-contain -rotate-12 transition-transform group-hover:rotate-0"
+          />
           <span className="font-serif text-2xl tracking-tight text-[var(--color-ink)] group-hover:text-[var(--color-burgundy)] transition-colors">
             Aviarium
           </span>
         </Link>
-        <nav className="flex items-center gap-7 font-serif text-base">
-          <Link to="/" className="hover:text-[var(--color-burgundy)]" activeOptions={{ exact: true }} activeProps={{ className: "text-[var(--color-burgundy)] italic" }}>
-            Home
-          </Link>
-          <Link to="/identify" className="hover:text-[var(--color-burgundy)]" activeProps={{ className: "text-[var(--color-burgundy)] italic" }}>
+        <nav className="flex items-center gap-8 font-serif text-base">
+          <Link
+            to="/identify"
+            className="relative py-1 hover:text-[var(--color-burgundy)] transition-colors data-[status=active]:text-[var(--color-burgundy)] data-[status=active]:after:scale-x-100 after:content-[''] after:absolute after:left-0 after:right-0 after:-bottom-0.5 after:h-px after:bg-[var(--color-burgundy)] after:scale-x-0 after:origin-left after:transition-transform"
+          >
             Identify
           </Link>
-          <Link to="/collection" className="hover:text-[var(--color-burgundy)]" activeProps={{ className: "text-[var(--color-burgundy)] italic" }}>
+          <Link
+            to="/collection"
+            className="relative py-1 hover:text-[var(--color-burgundy)] transition-colors data-[status=active]:text-[var(--color-burgundy)] data-[status=active]:after:scale-x-100 after:content-[''] after:absolute after:left-0 after:right-0 after:-bottom-0.5 after:h-px after:bg-[var(--color-burgundy)] after:scale-x-0 after:origin-left after:transition-transform"
+          >
             Collection
           </Link>
         </nav>

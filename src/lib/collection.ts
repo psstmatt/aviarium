@@ -28,7 +28,10 @@ export type CollectedBird = {
   reasoning?: string;
   /** Size hint for the collage layout: small | medium | large */
   size_hint?: "small" | "medium" | "large";
+  /** Persisted collage position (percent of container width/height) */
+  position?: { xPct: number; yPct: number };
 };
+
 
 const KEY = "aviarium.collection.v2";
 const SEED_KEY = "aviarium.seeded.v2";
