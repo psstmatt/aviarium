@@ -243,9 +243,11 @@ function Identify() {
           </section>
         )}
 
-        <p className="mt-16 text-center font-serif italic text-sm text-muted-foreground">
-          Want to see what you've gathered? <Link to="/collection" className="ink-link">Your collection awaits.</Link>
-        </p>
+        {!candidates && (
+          <p className="mt-16 text-center font-serif italic text-sm text-muted-foreground">
+            Want to see what you've gathered? <Link to="/collection" className="ink-link">Your collection awaits.</Link>
+          </p>
+        )}
       </main>
       <SiteFooter />
     </div>
