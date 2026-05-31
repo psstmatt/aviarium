@@ -210,7 +210,11 @@ function BirdDetail() {
     setBird(b);
     setNotes(b?.notes ?? "");
     setReady(true);
+    if (b && typeof document !== "undefined") {
+      document.title = `${b.common_name} · Aviarium`;
+    }
   }, [id]);
+
 
   const saveNotes = () => {
     updateBird(id, { notes });
