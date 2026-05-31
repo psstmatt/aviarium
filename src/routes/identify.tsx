@@ -111,62 +111,63 @@ function Identify() {
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
       <main className="flex-1 mx-auto w-full max-w-4xl px-6 py-14">
-        <div className="mt-4 ornate-frame">
-
-          <div className="flex flex-col items-center gap-6 py-10">
-            {/* Waveform */}
-            <div className="flex h-24 items-center gap-1">
-              {Array.from({ length: 32 }).map((_, i) => {
-                const h = rec.state === "recording"
-                  ? 20 + Math.abs(Math.sin((Date.now() / 120) + i)) * 60 * (0.4 + rec.level)
-                  : 20 + (i % 5) * 4;
-                return (
-                  <div
-                    key={i}
-                    className="w-1.5 rounded-full bg-[var(--color-burgundy)]/70"
-                    style={{ height: `${h}px`, opacity: rec.state === "recording" ? 0.9 : 0.35, transition: "height .1s" }}
-                  />
-                );
-              })}
-            </div>
-
-            {rec.state !== "recording" ? (
-              <button
-                onClick={rec.start}
-                disabled={!!busy}
-                className="rounded-full bg-[var(--color-ink)] px-10 py-5 font-serif text-xl text-[var(--color-parchment)] hover:bg-[var(--color-burgundy)] disabled:opacity-50"
-              >
-                {rec.blob ? "Record again" : "Begin recording"}
-              </button>
-            ) : (
-              <button
-                onClick={rec.stop}
-                className="rounded-full bg-[var(--color-burgundy)] px-10 py-5 font-serif text-xl text-[var(--color-parchment)]"
-              >
-                Stop · {rec.elapsed.toFixed(1)}s
-              </button>
-            )}
-
-            <label className="font-serif italic text-sm text-muted-foreground cursor-pointer hover:text-[var(--color-burgundy)]">
-              or upload an audio file
-              <input
-                type="file"
-                accept="audio/*"
-                className="hidden"
-                onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0])}
-              />
-            </label>
-
-            {rec.blob && rec.state === "stopped" && !candidates && (
-              <div className="flex flex-col items-center gap-3">
-                <audio controls src={URL.createObjectURL(rec.blob)} />
-                <button onClick={() => runIdentify(rec.blob!)} className="rounded-sm bg-[var(--color-gold)] px-6 py-2 font-serif text-[var(--color-ink)] hover:bg-[var(--color-gold)]/80">
-                  Identify this song
-                </button>
+        {!candidates && (
+          <div className="mt-4 ornate-frame">
+            <div className="flex flex-col items-center gap-6 py-10">
+              {/* Waveform */}
+              <div className="flex h-24 items-center gap-1">
+                {Array.from({ length: 32 }).map((_, i) => {
+                  const h = rec.state === "recording"
+                    ? 20 + Math.abs(Math.sin((Date.now() / 120) + i)) * 60 * (0.4 + rec.level)
+                    : 20 + (i % 5) * 4;
+                  return (
+                    <div
+                      key={i}
+                      className="w-1.5 rounded-full bg-[var(--color-burgundy)]/70"
+                      style={{ height: `${h}px`, opacity: rec.state === "recording" ? 0.9 : 0.35, transition: "height .1s" }}
+                    />
+                  );
+                })}
               </div>
-            )}
+
+              {rec.state !== "recording" ? (
+                <button
+                  onClick={rec.start}
+                  disabled={!!busy}
+                  className="rounded-full bg-[var(--color-ink)] px-10 py-5 font-serif text-xl text-[var(--color-parchment)] hover:bg-[var(--color-burgundy)] disabled:opacity-50"
+                >
+                  {rec.blob ? "Record again" : "Begin recording"}
+                </button>
+              ) : (
+                <button
+                  onClick={rec.stop}
+                  className="rounded-full bg-[var(--color-burgundy)] px-10 py-5 font-serif text-xl text-[var(--color-parchment)]"
+                >
+                  Stop · {rec.elapsed.toFixed(1)}s
+                </button>
+              )}
+
+              <label className="font-serif italic text-sm text-muted-foreground cursor-pointer hover:text-[var(--color-burgundy)]">
+                or upload an audio file
+                <input
+                  type="file"
+                  accept="audio/*"
+                  className="hidden"
+                  onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0])}
+                />
+              </label>
+
+              {rec.blob && rec.state === "stopped" && !candidates && (
+                <div className="flex flex-col items-center gap-3">
+                  <audio controls src={URL.createObjectURL(rec.blob)} />
+                  <button onClick={() => runIdentify(rec.blob!)} className="rounded-sm bg-[var(--color-gold)] px-6 py-2 font-serif text-[var(--color-ink)] hover:bg-[var(--color-gold)]/80">
+                    Identify this song
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         {busy && (
           <p className="mt-8 text-center font-serif italic text-[var(--color-burgundy)]">{busy}</p>
