@@ -1,6 +1,8 @@
+import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { useCollection } from "@/hooks/use-collection";
+import type { CollectedBird } from "@/lib/collection";
 import featherLogo from "@/assets/logo-feather.png";
 
 export const Route = createFileRoute("/")({

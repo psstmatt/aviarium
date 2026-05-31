@@ -1,54 +1,27 @@
-# Polish Pass
 
-## 1. Collage: hover + drag + non-overlapping auto-pack
+# Frequency-weighted "Heard recently" cluster
 
-**Hover (when not dragging)**
-- Hovered bird: `scale(1.05)` + soft drop shadow + name tooltip below
-- Other birds: fade to `opacity: 0.4`
-- Smooth 200ms transitions
+Scope: `src/routes/index.tsx` only. No backend or data-model changes.
 
-**Drag**
-- Pointer-events drag (mouse + touch) on each bird, no library needed
-- While dragging: bird lifts (`scale 1.08`, stronger shadow, `z-50`, cursor grabbing), others stay dimmed
-- Drop = commit new position to `localStorage` (per-bird `xPct`, `yPct`) so layout persists
+## Behavior
 
-**Non-overlapping guarantee**
-- New `src/lib/collage-pack.ts`: simple force-relax pass
-  - Each bird has a circular bounding radius from its size
-  - After any interaction (drop, add, resize), iterate ~60 passes: push overlapping pairs apart along their center axis, clamp to container bounds
-  - Sizes normalized to a tighter band (e.g. 9%–14% of width) so no bird dominates
-- Runs after: initial layout, drop, new bird added
-- Animated settle: birds tween to their resolved position over ~300ms
-
-**Storage**
-- Extend `CollectedBird` with optional `position: {xPct, yPct}` persisted in `localStorage`
-- If absent, seed from `layoutOval` then pack
-
-## 2. Navigation cleanup
-- Trim `SiteHeader` to wordmark + Identify + Collection (drop Home link; logo click goes home)
-- Active state: subtle underline only, no italic color shift
-
-## 3. Homepage simplification
-- Strip current marketing sections down to:
-  - Hero: feather mark + "Aviarium" wordmark + one-line tagline
-  - Primary CTA: "Identify a bird"
-  - Small horizontal strip: 5 most-recent collection birds (background-free, linking to /collection)
-- Remove any leftover demo sections, accordions, feature cards
-
-## 4. Logo: refined feather mark
-- Generate a single hand-drawn ink feather (transparent PNG, warm ink color matching parchment palette) via `imagegen` premium
-- Save as `src/assets/logo-feather.png`
-- Replace current logo glyph in `SiteHeader` and homepage hero
-- Sized small (h-6) next to wordmark in header, larger (h-16) in hero
+- Replace the current "5 most recent" strip with a frequency-weighted cluster of birds.
+- Count occurrences of each species (by `species_code` if present, else `scientific_name`) across the whole collection.
+- Show up to ~8 unique species, ranked by count desc, then by most-recent sighting as tiebreak.
+- Size each portrait proportional to its count: map min→max count to a width range (e.g. 56px → 128px). If all counts are equal, everyone renders at the mid size.
+- Group them together: render as a single tight, centered flex cluster (no gaps between items, slight negative margin overlap, `items-end` baseline) instead of an evenly-spaced row. Most frequent bird sits in the middle, others fan out alternately to the left/right so the visual weight is centered.
+- Hover: gentle lift + tooltip with `common_name` and `× N` count. Whole cluster remains a single `<Link to="/collection">`.
 
 ## Technical notes
-- All in frontend: `src/routes/collection.tsx`, `src/routes/index.tsx`, `src/components/SiteHeader.tsx`, new `src/lib/collage-pack.ts`, updated `src/lib/collection.ts` (position field), new `src/assets/logo-feather.png`
-- No backend changes
-- Pack algorithm is O(n²) per pass × ~60 passes — fine for ≤30 birds
-- Drag uses native pointer events, no dnd-kit dependency
+
+- Pure derived data via `useMemo` over `birds` from `useCollection()`.
+- Sizing: `width = lerp(56, 128, (count - min) / (max - min || 1))`, rounded to nearest 4px.
+- Centered fan ordering: sort by count desc, then place index 0 in the middle of an array, alternating right/left for subsequent items so the heaviest bird is centered.
+- Overlap: wrap each portrait in a span with `margin-inline: -8px` and `z-index` proportional to count so bigger birds sit on top.
+- Keep existing `.bird-portrait` styling and the "View the whole collection →" link below.
 
 ## Out of scope
-- Resizing birds manually
-- Rotating birds manually
-- Saving multiple collage arrangements
-- Mobile-specific drag tuning beyond basic touch support
+
+- Changing the collection page collage.
+- Persisting any new layout state.
+- Adjusting how birds are added or counted server-side.
