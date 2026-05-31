@@ -1,6 +1,8 @@
+import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { useCollection } from "@/hooks/use-collection";
+import type { CollectedBird } from "@/lib/collection";
 import featherLogo from "@/assets/logo-feather.png";
 
 export const Route = createFileRoute("/")({
@@ -15,9 +17,48 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
+type FrequencyEntry = { bird: CollectedBird; count: number; width: number };
+
 function Home() {
   const { birds } = useCollection();
-  const recent = birds.slice(0, 5);
+
+  const cluster = useMemo<FrequencyEntry[]>(() => {
+    if (birds.length === 0) return [];
+    const groups = new Map<string, { bird: CollectedBird; count: number; latest: string }>();
+    for (const b of birds) {
+      const key = b.species_code || b.scientific_name || b.common_name;
+      const existing = groups.get(key);
+      if (!existing) {
+        groups.set(key, { bird: b, count: 1, latest: b.captured_at });
+      } else {
+        existing.count += 1;
+        if (b.captured_at > existing.latest) {
+          existing.latest = b.captured_at;
+          existing.bird = b;
+        }
+      }
+    }
+    const ranked = [...groups.values()]
+      .sort((a, b) => b.count - a.count || (a.latest < b.latest ? 1 : -1))
+      .slice(0, 8);
+    const counts = ranked.map((r) => r.count);
+    const min = Math.min(...counts);
+    const max = Math.max(...counts);
+    const sized = ranked.map((r) => {
+      const t = max === min ? 0.5 : (r.count - min) / (max - min);
+      const raw = 56 + t * (128 - 56);
+      const width = Math.round(raw / 4) * 4;
+      return { bird: r.bird, count: r.count, width };
+    });
+    // Centered fan: largest in middle, alternate outward
+    const ordered: FrequencyEntry[] = [];
+    sized.forEach((entry, i) => {
+      if (i === 0) ordered.push(entry);
+      else if (i % 2 === 1) ordered.push(entry); // right
+      else ordered.unshift(entry); // left
+    });
+    return ordered;
+  }, [birds]);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -54,7 +95,7 @@ function Home() {
           </div>
         </section>
 
-        {recent.length > 0 && (
+        {cluster.length > 0 && (
           <section className="mx-auto max-w-3xl px-6 pb-20 text-center">
             <div className="gilt-divider mx-auto max-w-md mb-10" />
             <p className="font-serif italic text-sm text-muted-foreground tracking-wide uppercase">
@@ -62,18 +103,23 @@ function Home() {
             </p>
             <Link
               to="/collection"
-              className="mt-6 flex items-end justify-center gap-2 flex-wrap"
+              className="mt-6 flex items-end justify-center"
             >
-              {recent.map((b) => (
+              {cluster.map((entry, i) => (
                 <span
-                  key={b.id}
-                  className="bird-portrait inline-block w-20 sm:w-24 transition-transform hover:-translate-y-1"
-                  title={b.common_name}
+                  key={entry.bird.id}
+                  className="bird-portrait inline-block transition-transform hover:-translate-y-1 hover:z-50"
+                  style={{
+                    width: `${entry.width}px`,
+                    marginInline: i === 0 ? 0 : "-8px",
+                    zIndex: entry.count,
+                  }}
+                  title={`${entry.bird.common_name} × ${entry.count}`}
                 >
-                  {b.image_data_url && (
+                  {entry.bird.image_data_url && (
                     <img
-                      src={b.image_data_url}
-                      alt={b.common_name}
+                      src={entry.bird.image_data_url}
+                      alt={entry.bird.common_name}
                       className="w-full h-auto"
                       loading="lazy"
                     />
