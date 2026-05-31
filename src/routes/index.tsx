@@ -75,7 +75,7 @@ function Home() {
             className="mx-auto h-24 w-24 object-contain -rotate-12"
           />
           <p className="mt-6 font-serif italic text-[var(--color-burgundy)] tracking-wide">
-            Anno Domini · Avium Cantus
+            Cantus Avium
           </p>
           <h1 className="mt-3 font-serif">
             Listen to the wild,{" "}
