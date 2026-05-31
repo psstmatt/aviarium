@@ -176,16 +176,16 @@ function Identify() {
         {candidates && selected && (
           <section className="mt-14">
             <div className="gilt-divider mb-10" />
-            <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr] items-center">
-              <div className="flex items-center justify-center p-4 min-h-[280px]">
+            <div className="grid gap-10 md:grid-cols-[260px_1fr] items-start">
+              <div className="flex items-start justify-center">
                 {imageDataUrl ? (
                   <img
                     src={imageDataUrl}
                     alt={selected.common_name}
-                    className="w-full max-w-md h-auto bird-portrait"
+                    className="w-full max-w-[260px] h-auto bird-portrait"
                   />
                 ) : (
-                  <p className="font-serif italic text-muted-foreground">painting…</p>
+                  <p className="font-serif italic text-muted-foreground py-8">painting…</p>
                 )}
               </div>
               <div>
