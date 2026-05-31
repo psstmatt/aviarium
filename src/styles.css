@@ -193,9 +193,10 @@
   }
   .ink-link:hover { color: var(--color-ink); }
 
-  /* Bird portraits are PNGs with transparent backgrounds. */
+  /* Bird portraits are PNGs with white backgrounds; multiply drops the white onto parchment. */
   .bird-portrait {
     filter: contrast(1.02) saturate(1.05);
+    mix-blend-mode: multiply;
   }
 
 }
