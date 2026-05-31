@@ -329,7 +329,10 @@ function BirdDetail() {
             )}
           </div>
         </div>
+
+        <SightingsChart bird={bird} />
       </main>
+
       <SiteFooter />
     </div>
   );
