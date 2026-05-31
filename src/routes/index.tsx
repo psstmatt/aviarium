@@ -95,7 +95,7 @@ function Home() {
           </div>
         </section>
 
-        {recent.length > 0 && (
+        {cluster.length > 0 && (
           <section className="mx-auto max-w-3xl px-6 pb-20 text-center">
             <div className="gilt-divider mx-auto max-w-md mb-10" />
             <p className="font-serif italic text-sm text-muted-foreground tracking-wide uppercase">
@@ -103,18 +103,23 @@ function Home() {
             </p>
             <Link
               to="/collection"
-              className="mt-6 flex items-end justify-center gap-2 flex-wrap"
+              className="mt-6 flex items-end justify-center"
             >
-              {recent.map((b) => (
+              {cluster.map((entry, i) => (
                 <span
-                  key={b.id}
-                  className="bird-portrait inline-block w-20 sm:w-24 transition-transform hover:-translate-y-1"
-                  title={b.common_name}
+                  key={entry.bird.id}
+                  className="bird-portrait inline-block transition-transform hover:-translate-y-1 hover:z-50"
+                  style={{
+                    width: `${entry.width}px`,
+                    marginInline: i === 0 ? 0 : "-8px",
+                    zIndex: entry.count,
+                  }}
+                  title={`${entry.bird.common_name} × ${entry.count}`}
                 >
-                  {b.image_data_url && (
+                  {entry.bird.image_data_url && (
                     <img
-                      src={b.image_data_url}
-                      alt={b.common_name}
+                      src={entry.bird.image_data_url}
+                      alt={entry.bird.common_name}
                       className="w-full h-auto"
                       loading="lazy"
                     />
