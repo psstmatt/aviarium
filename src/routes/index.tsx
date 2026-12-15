@@ -82,8 +82,7 @@ function Home() {
             <span className="italic text-[var(--color-burgundy)]">name the singer.</span>
           </h1>
           <p className="mt-6 mx-auto max-w-xl font-serif text-lg text-muted-foreground">
-            Record a birdcall and Aviarium paints the singer into your personal cabinet
-            of curiosities &mdash; in oil, on aged parchment.
+            Record a birdcall, name the singer and keep a field journal alongside twelve painted portraits.
           </p>
           <div className="mt-10">
             <Link

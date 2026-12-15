@@ -2,11 +2,11 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
-import { getBirdById, updateBird, removeBird, type CollectedBird } from "@/lib/collection";
+import { getAllBirds, getBirdById, updateBird, removeBird, type CollectedBird } from "@/lib/collection";
 
 export const Route = createFileRoute("/birds/$id")({
   head: ({ params }) => {
-    const url = `https://aviarium.lovable.app/birds/${params.id}`;
+    const url = `/birds/${params.id}`;
     const title = `A bird in your ledger · Aviarium`;
     const description = `Field notes, family, and a year of sightings for this entry in your Aviarium ledger.`;
     return {
@@ -50,7 +50,9 @@ function mulberry32(seed: number) {
 }
 type Cell = { date: Date; count: number };
 function buildSightings(bird: CollectedBird): { weeks: Cell[][]; total: number; maxCount: number } {
+  const demo = bird.id.startsWith("demo-");
   const rng = mulberry32(hashSeed(bird.id));
+  const encounters = getAllBirds().filter(b => b.scientific_name === bird.scientific_name && !b.id.startsWith("demo-") && Boolean(b.example) === Boolean(bird.example));
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   // start: 52 weeks ago, snapped back to a Sunday
@@ -79,6 +81,7 @@ function buildSightings(bird: CollectedBird): { weeks: Cell[][]; total: number; 
     ) {
       count = Math.max(count, 2);
     }
+    if (!demo) count = encounters.filter(b => new Date(b.captured_at).toDateString() === d.toDateString()).length;
     if (count > maxCount) maxCount = count;
     total += count;
     days.push({ date: d, count });
@@ -129,7 +132,7 @@ function SightingsChart({ bird }: { bird: CollectedBird }) {
   return (
     <section className="mt-12">
       <div className="flex items-baseline justify-between flex-wrap gap-2">
-        <h2 className="font-serif text-xl">A year of sightings</h2>
+        <h2 className="font-serif text-xl">{bird.id.startsWith("demo-") ? "Example sightings" : bird.example ? "Sample recordings" : "A year of sightings"}</h2>
         <p className="font-serif italic text-sm text-muted-foreground">
           {total} {total === 1 ? "encounter" : "encounters"} in the last 52 weeks
         </p>
@@ -268,14 +271,14 @@ function BirdDetail() {
 
           <div>
             <p className="font-serif italic text-[var(--color-burgundy)]">
-              Captured {new Date(bird.captured_at).toLocaleDateString(undefined, { dateStyle: "long" })}
+              {bird.example || bird.id.startsWith("demo-") ? "Example · " : "Captured "}{new Date(bird.captured_at).toLocaleDateString(undefined, { dateStyle: "long" })}
             </p>
             <h1 className="mt-2">{bird.common_name}</h1>
             <p className="font-serif italic text-2xl text-muted-foreground">{bird.scientific_name}</p>
 
             {bird.confidence != null && (
               <p className="mt-3 text-sm font-serif text-muted-foreground">
-                Identified with {(Number(bird.confidence) * 100).toFixed(0)}% confidence
+                {(Number(bird.confidence) * 100).toFixed(0)}% match
               </p>
             )}
 
@@ -290,7 +293,7 @@ function BirdDetail() {
 
             {bird.audio_data_url && (
               <div className="mt-8">
-                <p className="font-serif italic text-sm text-muted-foreground mb-2">The recording you captured</p>
+                <p className="font-serif italic text-sm text-muted-foreground mb-2">{bird.example ? "Sample recording" : "The recording you captured"}</p>
                 <audio controls src={bird.audio_data_url} className="w-full" />
               </div>
             )}

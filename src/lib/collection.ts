@@ -24,6 +24,7 @@ export type CollectedBird = {
   audio_data_url?: string | null;
   image_data_url?: string | null;
   notes?: string;
+  example?: boolean;
   captured_at: string; // ISO
   reasoning?: string;
   /** Size hint for the collage layout: small | medium | large */
@@ -121,4 +122,8 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
 
 export function blobToBase64(blob: Blob): Promise<string> {
   return blobToDataUrl(blob).then((u) => u.split(",")[1] ?? "");
+}
+
+export function illustratedSpecies(scientificName: string) {
+  return DEMO_BIRDS.find(b => b.scientific_name.toLowerCase() === scientificName.toLowerCase());
 }

@@ -116,3 +116,9 @@ export const enrichSpecies = createServerFn({ method: "POST" })
       return { data: null, error: e instanceof Error ? e.message : "eBird fetch failed" };
     }
   });
+
+// Only expose availability. API keys are read inside server handlers.
+export const birdServices = createServerFn({method:"GET"}).handler(async () => ({
+  cloud: Boolean(process.env.LOVABLE_API_KEY),
+  ebird: Boolean(process.env.EBIRD_API_KEY),
+}));

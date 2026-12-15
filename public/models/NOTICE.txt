@@ -1,0 +1,6 @@
+Aviarium uses the BirdNET+ V3.0 Global 10K BNL audio model and labels from BirdNET-Team.
+Source https://github.com/birdnet-team/birdnet-live-app/tree/c61c2ba5036d73f102cca9b54557184aee7dedab
+The weights are unmodified. Aviarium partitions the model for transfer and converts the label table to a JSON index of birds with the upstream score adjustments. See MODEL_LICENSE and ACCEPTABLE_USE.md in this directory. The BirdNET team does not endorse this project.
+The six-second example is an excerpt of the BirdNET-Analyzer sample soundscape, converted from FLAC to MP3. Copyright (c) 2024 birdnet-team, MIT. See sample-license.txt.
+Source https://github.com/birdnet-team/birdnet-website/blob/d70c211f91ba30b903d33466002fbacb78b181ec/public/audio/BirdNET_soundscape_32kHz.flac
+Inference uses ONNX Runtime Web 1.30.0, Microsoft Corporation. See ort-license.txt.

@@ -12,7 +12,7 @@ export const Route = createFileRoute("/login")({
       { name: "description", content: "Sign in to begin your painted ledger of birdsong." },
     ],
   }),
-  component: Login,
+  component: import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ? Login : () => <div><SiteHeader/><main className="mx-auto text-center max-w-md py-24 font-serif"><h1>Aviarium</h1><p className="mt-6">Your private ledger is saved in this browser.</p><Link className="ink-link" to="/collection">Open collection</Link></main></div>,
 });
 
 function Login() {
